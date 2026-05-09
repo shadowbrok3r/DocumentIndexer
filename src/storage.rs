@@ -4,8 +4,7 @@ use crate::chunking::Chunk;
 use crate::embedding::{EmbeddedChunk, DEFAULT_EMBEDDING_DIM};
 use crate::error::{IndexerError, Result};
 use arrow_array::{
-    Array, FixedSizeListArray, Float32Array, RecordBatch, RecordBatchIterator, StringArray,
-    UInt32Array,
+    Array, FixedSizeListArray, Float32Array, RecordBatch, StringArray, UInt32Array,
 };
 use arrow_schema::{DataType, Field, Schema};
 use futures::TryStreamExt;
@@ -104,11 +103,9 @@ impl VectorStore {
         )
         .map_err(|e| IndexerError::Database(format!("Failed to create schema: {}", e)))?;
 
-        let batches = RecordBatchIterator::new(vec![Ok(empty_batch)], schema);
-
         let table = self
             .connection
-            .create_table(TABLE_NAME, batches)
+            .create_table(TABLE_NAME, vec![empty_batch])
             .execute()
             .await
             .map_err(|e| IndexerError::Database(format!("Failed to create table: {}", e)))?;
@@ -164,12 +161,10 @@ impl VectorStore {
         )
         .map_err(|e| IndexerError::Database(format!("Failed to create record batch: {}", e)))?;
 
-        let batches = RecordBatchIterator::new(vec![Ok(batch)], schema);
-
         self.table
             .as_ref()
             .unwrap()
-            .add(batches)
+            .add(vec![batch])
             .execute()
             .await
             .map_err(|e| IndexerError::Database(format!("Failed to add chunks: {}", e)))?;
